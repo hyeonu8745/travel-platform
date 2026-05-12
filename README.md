@@ -1,418 +1,236 @@
----
+# ✈️ Travel Sphere — Full Stack Travel Platform (Local)
 
-# ✈️ **Travel Sphere – Full Stack Travel Platform**
+> **Web + Android 통합 여행 플랫폼 · 로컬 개발 버전**
+> 팀 프로젝트 · 2025년 · 2학년 2학기
 
-<p align="center">
-  <b>여행 계획 · 실시간 채팅 · 후기 공유 · Web & Android 통합 여행 플랫폼</b><br>
-  함께 여행을 계획하고, 소통하고, 추억을 저장하세요.
-</p>
+> 🌐 AWS 배포 버전: [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)
 
 ---
 
-# 🏷️ **Tech Badges**
+## 📌 프로젝트 소개
 
-<p align="center">
+여행 계획·실시간 채팅·후기 공유 기능을 갖춘 **Web + Android 통합 여행 플랫폼**이다.
 
-<!-- Backend -->
-
-<img src="https://img.shields.io/badge/Node.js-16+-green?logo=node.js"/>
-<img src="https://img.shields.io/badge/Express.js-Backend-black?logo=express"/>
-
-<!-- Frontend -->
-
-<img src="https://img.shields.io/badge/React-Vite-61dafb?logo=react"/>
-<img src="https://img.shields.io/badge/ContextAPI-State%20Management-blue"/>
-
-<!-- Mobile -->
-
-<img src="https://img.shields.io/badge/java-Android-orange?logo=Java"/>
-<img src="https://img.shields.io/badge/Retrofit-Networking-blue"/>
-
-<!-- Database -->
-
-<img src="https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql"/>
-
-<!-- Real-time -->
-
-<img src="https://img.shields.io/badge/Socket.IO-Real%20Time-black?logo=socket.io"/>
-
-</p>
+Node.js 백엔드, React 웹, Android(Java, MVVM) 앱을 하나의 시스템으로 통합하고, Socket.IO 기반 실시간 그룹 채팅과 Google Maps 여행 일정 시각화를 구현하였다. 이 레포는 **로컬 개발 환경** 기준이며, 클라우드 배포 버전은 [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)를 참고한다.
 
 ---
 
-# ⚡ **Features**
-
-| 기능                      | 설명                            |
-| ----------------------- | ----------------------------- |
-| 🗺️ **스마트 여행 플래너**      | Google Maps 기반 경로/일정 시각화      |
-| 💬 **실시간 그룹 채팅**        | Socket.IO 기반 안정적인 실시간 소통      |
-| 📸 **여행 커뮤니티**          | 후기 업로드 + 게시글 + 이미지 저장         |
-| 🔑 **통합 인증**            | JWT 기반 로그인 및 토큰 관리            |
-| 📱 **Web + Android 통합** | 계정/데이터 연동 및 Cross-platform 환경 |
-
----
-
-# 🏗️ **System Architecture**
-
-```
-                      ┌───────────────────────────┐
-                      │         Frontend          │
-                      │          React            │
-                      └───────────────┬───────────┘
-                                      │ REST / WS
-                      ┌───────────────▼───────────┐
-                      │         Backend API       │
-                      │ Node.js + Express +       │
-                      │ Socket.IO + Sequelize ORM │
-                      └───────────────┬───────────┘
-                                      │
-                          ┌───────────▼───────────┐
-                          │        MySQL DB       │
-                          └───────────────────────┘
-
-                                      ▲
-                                      │ Retrofit
-                      ┌───────────────┴────────────┐
-                      │     Android App (Java)     │
-                      │ MVVM + LiveData + Maps SDK │
-                      └────────────────────────────┘
-```
-
----
-
-# 📊 **ERD (Entity Relationship Diagram)**
-
-*아래 ERD는 제공해주신 DB 다이어그램을 그대로 텍스트 구조로 재구성한 버전입니다.*
-
-```
-┌──────────────────────────┐
-│          user            │
-├──────────────────────────┤
-│ user_id (PK)             │
-│ username VARCHAR(255)    │
-│ password VARCHAR(255)    │
-│ nickname VARCHAR(255)    │
-│ email VARCHAR(255)       │
-│ role ENUM(...)           │
-│ status ENUM(...)         │
-│ created_at DATETIME      │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│          trips           │
-├──────────────────────────┤
-│ trip_id (PK)             │
-│ user_id (FK → user)      │
-│ title VARCHAR(255)       │
-│ view_count INT           │
-│ start_date DATE          │
-│ end_date DATE            │
-│ created_at DATETIME      │
-│ updated_at DATETIME      │
-│ image_url VARCHAR(255)   │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│        trip_days         │
-├──────────────────────────┤
-│ day_id (PK)              │
-│ day_index INT            │
-│ trip_date DATE           │
-│ trip_id (FK → trips)     │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│        day_stops         │
-├──────────────────────────┤
-│ stop_id (PK)             │
-│ day_id (FK → trip_days)  │
-│ location_name VARCHAR     │
-│ latitude DECIMAL(10,8)   │
-│ longitude DECIMAL(11,8)  │
-│ memo TEXT                │
-└──────────────────────────┘
-
-
-─────────────────────────────────────────────────────────
-   게시판 / 게시글 / 댓글
-─────────────────────────────────────────────────────────
-
-┌──────────────────────────┐
-│          board           │
-├──────────────────────────┤
-│ board_id (PK)            │
-│ board_name VARCHAR(255)  │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│           post           │
-├──────────────────────────┤
-│ post_id (PK)             │
-│ title VARCHAR(255)       │
-│ content LONGTEXT         │
-│ image_url VARCHAR(255)   │
-│ view_count INT           │
-│ created_at DATETIME      │
-│ user_id (FK → user)      │
-│ board_id (FK → board)    │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│         comment          │
-├──────────────────────────┤
-│ comment_id (PK)          │
-│ content TEXT             │
-│ created_at DATETIME      │
-│ user_id (FK → user)      │
-│ post_id (FK → post)      │
-└──────────────────────────┘
-
-
-─────────────────────────────────────────────────────────
-   채팅 시스템 (Chatroom / Message / Members)
-─────────────────────────────────────────────────────────
-
-┌──────────────────────────┐
-│         chatroom         │
-├──────────────────────────┤
-│ room_id (PK)             │
-│ room_name VARCHAR(255)   │
-│ creator_id (FK → user)   │
-│ created_at DATETIME      │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│       chatroommember     │
-├──────────────────────────┤
-│ room_id (FK → chatroom)  │
-│ user_id (FK → user)      │
-└─────────────┬────────────┘
-              │ 1:N
-              │
-              ▼
-┌──────────────────────────┐
-│         message          │
-├──────────────────────────┤
-│ message_id (PK)          │
-│ content TEXT             │
-│ created_at DATETIME      │
-│ room_id (FK → chatroom)  │
-│ user_id (FK → user)      │
-└──────────────────────────┘
-```
-
----
-# 📁 **Project Structure**
-
-```
-travel-app-project/
-│
-├── frontend/      # React Web Client
-├── backend/       # Node.js Server (REST + Socket.IO)
-├── app/           # Android Native Java App
-└── README.md
-```
+## 🛠 Tech Stack
 
 ### Backend
-
-```
-backend/
-├── src/
-│   ├── controllers/
-│   ├── services/
-│   ├── repositories/
-│   └── config/
-├── uploads/
-└── app.js
-```
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socket.io&logoColor=white)
+![Sequelize](https://img.shields.io/badge/Sequelize-52B0E7?style=flat-square&logo=sequelize&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=json-web-tokens&logoColor=white)
 
 ### Frontend
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+
+### Android (Java)
+![Android](https://img.shields.io/badge/Android_Java-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square)
+
+### Database
+![MySQL](https://img.shields.io/badge/MySQL_Local-4479A1?style=flat-square&logo=mysql&logoColor=white)
+
+---
+
+## 🏗️ 시스템 아키텍처 (로컬)
 
 ```
-frontend/
-├── src/
-│   ├── pages/
-│   ├── components/
-│   ├── context/
-│   └── hooks/
-└── App.jsx
+┌─────────────────┐     ┌──────────────────────┐
+│   React Web     │     │   Android App (Java)  │
+│  (Vite, :5173)  │     │  MVVM + LiveData       │
+└────────┬────────┘     └──────────┬─────────────┘
+         │ REST / WebSocket        │ Retrofit
+         └──────────┬──────────────┘
+                    ▼
+         ┌──────────────────────────┐
+         │  Node.js + Express       │
+         │  + Socket.IO (:3000)     │
+         │  + Sequelize ORM         │
+         └──────────┬───────────────┘
+                    ▼
+         ┌──────────────────────────┐
+         │   MySQL (localhost:3306) │
+         └──────────────────────────┘
 ```
 
 ---
 
-# 🚀 **Getting Started**
+## ⚡ 주요 기능
 
-## ✔ Backend 설정
+| 기능 | 설명 |
+| --- | --- |
+| 🗺️ 스마트 여행 플래너 | Google Maps API 기반 여행 경로·일정 시각화 |
+| 💬 실시간 그룹 채팅 | Socket.IO 기반 채팅방 생성·참여·메시지 송수신 |
+| 📸 여행 커뮤니티 | 후기 게시글 + 이미지 업로드 + 댓글 |
+| 🔑 통합 인증 | JWT 기반 로그인, Web ↔ Android 계정 공유 |
+| 📱 크로스 플랫폼 | Web과 Android에서 동일 계정·데이터 연동 |
+
+---
+
+## 🗃️ ERD
+
+```
+user ─────┬──── trips ──── trip_days ──── day_stops
+          │     (여행)      (날짜)         (경유지·좌표)
+          │
+          ├──── post ──── comment
+          │     (게시글)   (댓글)
+          │     └── board (게시판 분류)
+          │
+          └──── chatroommember ──── chatroom ──── message
+                                    (채팅방)       (메시지)
+```
+
+---
+
+## 📁 프로젝트 구조
+
+```
+travel-platform/
+├── frontend/              # React Web (Vite)
+│   └── src/
+│       ├── pages/         # 라우팅 단위 페이지
+│       ├── components/    # 재사용 컴포넌트
+│       ├── context/       # Context API 전역 상태
+│       └── hooks/         # 커스텀 훅
+│
+├── backend/               # Node.js API 서버
+│   └── src/
+│       ├── controllers/   # 요청 처리
+│       ├── services/      # 비즈니스 로직
+│       ├── repositories/  # DB 접근 (Sequelize)
+│       └── config/        # DB·환경 설정
+│
+├── app/                   # Android (Java, MVVM)
+│   └── MVVM + Retrofit + Maps SDK (Java 버전)
+│
+├── travel_db.sql          # 테이블 DDL
+└── travel_db_dump.sql     # 전체 데이터 덤프
+```
+
+---
+
+## 💬 Socket.IO 실시간 채팅 구조
+
+```javascript
+// 서버 (Node.js)
+io.on('connection', (socket) => {
+    socket.on('joinRoom', ({ roomId, userId }) => {
+        socket.join(roomId);
+    });
+    socket.on('sendMessage', async ({ roomId, userId, content }) => {
+        await Message.create({ roomId, userId, content });
+        io.to(roomId).emit('receiveMessage', { userId, content });
+    });
+    socket.on('leaveRoom', ({ roomId }) => {
+        socket.leave(roomId);
+    });
+});
+```
+
+---
+
+## 📱 Android MVVM 구조 (Java)
+
+```
+UI Layer (Activity / Fragment)
+    ↕ LiveData observe
+ViewModel Layer
+    ↕ Repository call
+Repository Layer
+    ↕ Retrofit (HTTP)
+Remote Data Source (Node.js API)
+```
+
+---
+
+## 🚀 실행 방법
+
+### Backend
 
 ```bash
 cd backend
 npm install
-cp .env.example .env
-npm run dev
+cp .env.example .env   # DB URL, JWT_SECRET 설정
+npm run dev            # localhost:3000
 ```
 
-## ✔ Frontend 설정
+### Frontend
 
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev            # localhost:5173
 ```
 
-## ✔ Android 앱 실행
+### Android
 
 1. Android Studio에서 `/app` 폴더 열기
-2. `local.properties` 추가
+2. `local.properties`에 Google API Key 추가
 
 ```
-GOOGLE_API_KEY=YOUR_KEY...
+GOOGLE_API_KEY=YOUR_MAPS_API_KEY
 ```
 
 3. Sync → Run ▶
 
 ---
 
-# 📡 API Reference
+## 📡 API Reference
 
-## 인증
-
+### 인증
 ```
-POST /auth/register
-POST /auth/login
-GET  /auth/me
-```
-
-## 여행
-
-```
-GET /trips
-POST /trips
-GET /trips/:id
-PUT /trips/:id
-DELETE /trips/:id
+POST /auth/register    회원가입
+POST /auth/login       로그인 (JWT 발급)
+GET  /auth/me          내 정보 조회
 ```
 
-## 게시글
-
+### 여행
 ```
-GET  /posts
-POST /posts  (multipart)
+GET    /trips          여행 목록
+POST   /trips          여행 생성
+GET    /trips/:id      여행 상세
+PUT    /trips/:id      여행 수정
+DELETE /trips/:id      여행 삭제
 ```
 
-## Socket.IO
-
+### 게시글
 ```
-joinRoom
-sendMessage
-receiveMessage
-leaveRoom
-```*
+GET  /posts            게시글 목록
+POST /posts            게시글 작성 (multipart)
+```
+
+### Socket.IO 이벤트
+```
+joinRoom       채팅방 참여
+sendMessage    메시지 전송
+receiveMessage 메시지 수신
+leaveRoom      채팅방 나가기
+```
 
 ---
 
-# 🎯 코드 컨벤션
+## 🛡️ 보안 가이드
 
-### Git commit 규칙 (Angular Style)
-
-```
-feat: 기능 추가
-fix: 버그 수정
-docs: 문서
-style: 코드 포맷
-refactor: 리팩토링
-test: 테스트 코드
-chore: 빌드/설정
-```
-
-### Backend 스타일
-
-* Controller는 비즈니스 로직 금지
-* Service는 단일 책임 원칙
-* Repository는 DB만 담당
-
-### Frontend 스타일
-
-* 상태는 Context 또는 Hook으로 관리
-* Side Effect는 useEffect 최소화
-* Components는 UI만 처리
-
-### Android 스타일
-
-* MVVM 준수
-* Repository → ViewModel → UI 단방향 구조
-* Coroutine / Flow 사용
+- Google API Key: `.gitignore` 필수
+- JWT Secret: `.env` 파일에만 저장
+- 파일 업로드 시 MIME type 검증
+- Sequelize Param Binding으로 SQL Injection 방지
 
 ---
 
-# 🛡️ 보안 가이드
+## 🌐 AWS 배포 버전
 
-✔ Google API Key는 반드시 gitignore
-✔ JWT Secret은 .env ONLY
-✔ HTTPS 사용 권장
-✔ 파일 업로드 시 MIME type 검증
-✔ SQL Injection 대비 Sequelize Param Binding
+이 레포는 **로컬 개발 환경** 기준입니다.
+AWS EC2 + RDS + Nginx + PM2로 배포한 버전은 아래 레포를 참고하세요.
 
----
-
-# 📦 배포 전략
-
-### Backend
-
-* AWS EC2 / Nginx / PM2
-* Docker 지원 가능
-
-### Frontend
-
-* Vercel or Netlify 배포 가능
-
-### Database
-
-* RDS(MySQL)
-
-### Android
-
-* Play Store 릴리스 시 App Signing / ProGuard 적용
-
-원하면 → **전체 CI/CD (GitHub Actions) 구성도 만들어드림**
+👉 [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)
 
 ---
 
-# ❓ FAQ
-
-### ❔ Google Maps가 화면에 안 나와요
-
-→ API Key 권한에서 “Maps SDK for Android / Web” 둘 다 활성화 필요
-
-### ❔ 이미지 업로드가 실패해요
-
-→ backend/uploads 폴더 권한 확인
-
-### ❔ 로그인 유지가 안 돼요
-
-→ JWT 토큰을 로컬 스토리지에 저장했는지 확인
-
----
-
-# 📬 Contact
-
-**개발 | Hyeonu**
-📧 Email: jihyeonu910@gmail.com
-🔗 GitHub: [https://github.com/hyeonu8745]
-
----
-
-# 📝 License
-
-This project is under the **MIT License**.
+> 📧 jihyeonu910@gmail.com · 🔗 [github.com/hyeonu8745](https://github.com/hyeonu8745)
