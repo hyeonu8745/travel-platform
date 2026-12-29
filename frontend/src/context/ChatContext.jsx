@@ -28,7 +28,7 @@ export const ChatProvider = ({ children }) => {
 
             
             // 소켓 생성
-            socketRef.current = io(SOCKET_BASE_URL, { 
+            socketRef.current = io(SOCKET_BASE_URL || window.location.origin, { 
                 query: { token }, 
                 transports: ['websocket'],
                 reconnection: true, // 재연결 허용

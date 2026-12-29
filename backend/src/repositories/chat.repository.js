@@ -31,10 +31,11 @@ class ChatRepository {
                 as: 'Sender',
                 attributes: ['user_id', 'nickname'] 
             }],
-            order: [['created_at', 'ASC']],
+            // 최근 것부터 limit개를 고른 뒤, 화면 순서(오래된 것 → 최근)로 뒤집는다.
+            order: [['message_id', 'DESC']],
             limit: limit,
         });
-        return messages;
+        return messages.reverse();
     }
 
     async createMessage(roomId, userId, content) {

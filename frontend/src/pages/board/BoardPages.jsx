@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
 import { useGlobalModal } from '../../context/ModalContext';
+import DOMPurify from 'dompurify';
 import { API_BASE_URL, UPLOAD_BASE_URL, ANNOUNCEMENT_BOARD_ID } from '../../constants';
 import PaginationControls from '../../components/PaginationControls';
 
@@ -211,7 +212,7 @@ export const PostDetailScreen = ({ setView, postId }) => {
             
             <div 
                 className="prose max-w-none mb-10 min-h-[100px] ql-editor"
-                dangerouslySetInnerHTML={{ __html: post.content }} 
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.content) }} 
             />
 
             <h3 className="font-bold border-t pt-4 mb-4">댓글 ({comments.length})</h3>

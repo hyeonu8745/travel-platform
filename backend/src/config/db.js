@@ -8,8 +8,14 @@ const sequelize = new Sequelize(
     process.env.DB_PASSWORD, // 비밀번호
     {
         host: process.env.DB_HOST,
+        port: process.env.DB_PORT || 3306,
         dialect: 'mysql', // MySQL 사용 가정
         logging: false, // SQL 쿼리 로깅 비활성화 (개발 시 true 권장)
+        // DB 기본 문자셋이 latin1이어도 한글이 저장되도록 테이블을 utf8mb4로 만든다.
+        define: {
+            charset: 'utf8mb4',
+            collate: 'utf8mb4_unicode_ci'
+        },
         pool: {
             max: 5,
             min: 0,

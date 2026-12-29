@@ -43,7 +43,6 @@ node_modules/
 .yarn/
 yarn-error.log
 npm-shrinkwrap.json
-package-lock.json
 
 ####################################
 # 3. 민감 정보 및 환경 변수
@@ -55,6 +54,9 @@ package-lock.json
 # ★ 중요: .env.example 파일은 깃에 올림 (팀원 공유용)
 !.env.example 
 
+# DB 덤프 (계정 정보가 들어갈 수 있음)
+*_dump.sql
+
 ####################################
 # 4. 기타 및 IDE 설정
 ####################################
@@ -64,6 +66,7 @@ uploads/
 /uploads
 Thumbs.db
 .vscode/
+.idea/
 .project
 .classpath
 .settings

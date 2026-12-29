@@ -1,8 +1,16 @@
 const { Trip, User, TripDay, DayStop } = require('../models');
+const { sequelize } = require('../config/db');
 const { Op } = require('sequelize');
 const ValidationError = require('../errors/validation.error');
 const NotFoundError = require('../errors/notFound.error');
 const ForbiddenError = require('../errors/forbidden.error');
+
+// '2026-01-31' + 1일 = '2026-02-01'
+const addDays = (dateString, days) => {
+    const date = new Date(dateString);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+};
 
 class TripController {
 
@@ -117,40 +125,44 @@ class TripController {
             throw new ValidationError('필수 정보가 누락되었습니다.');
         }
 
-        // ⭐️ [수정] image_url 저장
-        const newTrip = await Trip.create({
-            user_id: userId,
-            title,
-            start_date: startDate,
-            end_date: endDate,
-            image_url: imageUrl // DB에 이미지 경로 저장
-        });
+        const isValidStop = (stop) => stop && Number.isInteger(stop.day) && stop.day >= 1 && stop.name;
+        if (!Array.isArray(stops) || !stops.every(isValidStop) || Number.isNaN(Date.parse(startDate))) {
+            throw new ValidationError('날짜 또는 장소 정보가 올바르지 않습니다.');
+        }
 
-        const daysMap = {};
-        
-        // ... (이하 Day/Stop 저장 로직은 기존과 동일) ...
-        
-        for (const stop of stops) {
-            if (!daysMap[stop.day]) {
-                const newDay = await TripDay.create({
-                    trip_id: newTrip.trip_id,
-                    day_index: stop.day,
-                    date: new Date(startDate)
-                });
-                daysMap[stop.day] = newDay.day_id;
+        // 여행, 일차, 장소를 한 트랜잭션으로 저장한다. 중간에 실패하면 모두 취소된다.
+        const newTrip = await sequelize.transaction(async (transaction) => {
+            const trip = await Trip.create({
+                user_id: userId,
+                title,
+                start_date: startDate,
+                end_date: endDate,
+                image_url: imageUrl // DB에 이미지 경로 저장
+            }, { transaction });
+
+            const daysMap = {};
+            for (const stop of stops) {
+                if (!daysMap[stop.day]) {
+                    const newDay = await TripDay.create({
+                        trip_id: trip.trip_id,
+                        day_index: stop.day,
+                        trip_date: addDays(startDate, stop.day - 1)
+                    }, { transaction });
+                    daysMap[stop.day] = newDay.day_id;
+                }
+
+                await DayStop.create({
+                    day_id: daysMap[stop.day],
+                    stop_order: stop.order || 1,
+                    location_name: stop.name,
+                    latitude: stop.lat,
+                    longitude: stop.lng,
+                    memo: stop.memo
+                }, { transaction });
             }
-        }
 
-        for (const stop of stops) {
-            await DayStop.create({
-                day_id: daysMap[stop.day],
-                stop_order: stop.order || 1,
-                location_name: stop.name,
-                latitude: stop.lat,
-                longitude: stop.lng,
-                memo: stop.memo
-            });
-        }
+            return trip;
+        });
 
         res.status(201).json({
             success: true,

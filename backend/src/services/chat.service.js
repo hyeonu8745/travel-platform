@@ -12,14 +12,11 @@ class ChatService {
     }
 
     // 2. 메시지 목록 조회
-    // (컨트롤러에서 userId를 안 넘겨줄 수도 있으므로 선택적으로 처리하거나, 방 멤버인지 확인)
-    async getMessages(roomId, userId = null) {
-        // userId가 넘어오면 멤버인지 확인 (보안 강화)
-        if (userId) {
-            const isMember = await chatRepository.isUserInRoom(roomId, userId);
-            if (!isMember) throw new ForbiddenError('이 채팅방의 메시지를 볼 권한이 없습니다.');
-        }
-        
+    // 참여자만 볼 수 있다.
+    async getMessages(roomId, userId) {
+        const isMember = await chatRepository.isUserInRoom(roomId, userId);
+        if (!isMember) throw new ForbiddenError('이 채팅방의 메시지를 볼 권한이 없습니다.');
+
         return await chatRepository.findMessagesByRoomId(roomId);
     }
 
@@ -46,6 +43,9 @@ class ChatService {
 
     // 6. 채팅방 입장 (Join)
     async joinChatroom(roomId, userId) {
+        const room = Number.isInteger(roomId) && await chatRepository.findChatroomById(roomId);
+        if (!room) throw new NotFoundError('채팅방을 찾을 수 없습니다.');
+
         const isMember = await chatRepository.isUserInRoom(roomId, userId);
         if (!isMember) {
             // Repository에 addMember 메서드가 있다면 그걸 쓰는 게 더 일관성 있음

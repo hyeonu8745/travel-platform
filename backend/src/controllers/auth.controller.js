@@ -110,7 +110,8 @@ class AuthController {
 
     // ⭐️ 8. [신규 추가] 유저 검색 및 목록 조회 API
     async searchUsers(req, res) {
-        const { query } = req.query; // GET /api/auth/search?query=...
+        // Android 앱은 nickname, 그 밖에는 query 로 검색어를 보낸다.
+        const query = req.query.query || req.query.nickname;
         
         try {
             let users;
@@ -123,7 +124,14 @@ class AuthController {
                 users = await authRepository.searchUsers(query);
             }
 
-            res.status(200).json({ success: true, data: users });
+            // 다른 사람의 이메일은 앞 두 글자만 보여 준다.
+            const data = users.map((user) => ({
+                user_id: user.user_id,
+                nickname: user.nickname,
+                email: user.email.replace(/^(.{1,2}).*@/, '$1***@')
+            }));
+
+            res.status(200).json({ success: true, data });
         } catch (error) {
             console.error("유저 검색 오류:", error);
             res.status(500).json({ success: false, message: error.message });

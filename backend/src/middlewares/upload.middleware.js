@@ -1,5 +1,6 @@
 const multer = require('multer');
 const path = require('path');
+const { randomUUID } = require('crypto');
 const fs = require('fs');
 const ValidationError = require('../errors/validation.error');
 
@@ -17,19 +18,20 @@ const storage = multer.diskStorage({
         cb(null, 'uploads/'); // 파일이 저장될 경로 설정
     },
     filename: (req, file, cb) => {
-        // 파일명: [현재시간]-[파일명].[확장자]
-        const ext = path.extname(file.originalname);
-        cb(null, path.basename(file.originalname, ext) + Date.now() + ext);
+        // 사용자가 보낸 이름은 쓰지 않는다. (겹침, 한글 깨짐, 경로 문자 방지)
+        cb(null, randomUUID() + path.extname(file.originalname).toLowerCase());
     }
 });
 
 // 파일 필터링 설정
+const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
 const fileFilter = (req, file, cb) => {
-    // 이미지 파일 (jpg, jpeg, png)만 허용
-    if (file.mimetype.startsWith('image/')) {
+    // 종류(mimetype)는 보내는 쪽이 속일 수 있어서 확장자도 함께 확인한다.
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (file.mimetype.startsWith('image/') && ALLOWED_EXTENSIONS.includes(ext)) {
         cb(null, true);
     } else {
-        cb(new ValidationError('이미지 파일(JPG, PNG)만 업로드할 수 있습니다.'), false);
+        cb(new ValidationError('이미지 파일(JPG, PNG, GIF, WEBP)만 업로드할 수 있습니다.'), false);
     }
 };
 

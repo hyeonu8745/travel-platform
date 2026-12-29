@@ -8,17 +8,13 @@ const app = express();
 const router = require('./routes/index'); 
 const errorMiddleware = require('./middlewares/error.middleware'); 
 const NotFoundError = require('./errors/notFound.error'); 
+const { sequelize } = require('./config/db');
 
-console.log('--- .env 파일 로드 검사 ---');
-console.log('DB 호스트:', process.env.DB_HOST);
-console.log('JWT 비밀 키:', process.env.JWT_SECRET_KEY); // 'please_use_a_long'이 출력되어야 함
-console.log('---------------------------');
-
-// 0. CORS 미들웨어 등록
+// 0. CORS: 허용할 주소는 환경변수로 받는다. (쉼표로 여러 개)
+const allowedOrigins = require('./config/cors');
 app.use(cors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'], 
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
+    origin: allowedOrigins,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
 }));
 
 // 1. 기본 미들웨어 설정
@@ -29,11 +25,23 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 // ⭐️ 파일 업로드 기능 추가: uploads 폴더를 /uploads 경로로 정적 제공 ⭐️
 // 이 미들웨어는 Multer 미들웨어 이전에 위치해야 합니다.
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', express.static('uploads', {
+    setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff'),
+}));
 
 // 2. 헬스 체크 라우트
 app.get('/', (req, res) => {
     res.send('Community API Server is Running!');
+});
+
+// DB까지 연결돼 있어야 정상으로 본다. (배포 확인, 컨테이너 헬스 체크용)
+app.get('/health', async (req, res) => {
+    try {
+        await sequelize.authenticate();
+        res.json({ status: 'ok' });
+    } catch (error) {
+        res.status(503).json({ status: 'db_unavailable' });
+    }
 });
 
 // 3. 최종 라우터 연결 (인증, 게시판, 채팅)

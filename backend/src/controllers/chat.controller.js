@@ -59,8 +59,7 @@ class ChatController {
     // 6. 메시지 목록 조회
     async getMessages(req, res) {
         const chatroomId = Number(req.params.id);
-        // 필요 시 req.user.user_id를 넘겨 권한 체크
-        const messages = await chatService.getMessages(chatroomId);
+        const messages = await chatService.getMessages(chatroomId, req.user.user_id);
         res.status(200).json({ success: true, data: messages });
     }
 

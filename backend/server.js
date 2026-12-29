@@ -8,13 +8,20 @@ const { Server } = require('socket.io');
 const chatService = require('./src/services/chat.service');
 const { verifyToken } = require('./src/middlewares/auth.middleware');
 const UnauthorizedError = require('./src/errors/unauthorized.error');
+const ValidationError = require('./src/errors/validation.error');
+const allowedOrigins = require('./src/config/cors');
+
+if (!process.env.JWT_SECRET_KEY) {
+    console.error('❌ JWT_SECRET_KEY 환경변수가 없습니다. .env를 확인하세요.');
+    process.exit(1);
+}
 
 const PORT = process.env.PORT || 3000;
 const server = http.createServer(app);
 
 const io = new Server(server, {
     cors: {
-        origin: "*", // 보안을 위해 배포 시 프론트엔드 도메인으로 제한 권장
+        origin: allowedOrigins,
         methods: ["GET", "POST"]
     }
 });
@@ -71,6 +78,11 @@ io.on('connection', (socket) => {
                 });
             }
 
+            // 화면에는 방이 하나만 보이므로, 이전 방에서는 나온다.
+            // (나오지 않으면 다른 방 메시지가 지금 방에 섞여 보인다)
+            for (const joined of socket.rooms) {
+                if (joined !== socket.id && joined !== roomId) socket.leave(joined);
+            }
             socket.join(roomId); // 방 접속
             console.log(`User ${userId} joined room ${roomId}. Loaded ${messagePayloads.length} messages.`);
             
@@ -93,10 +105,16 @@ io.on('connection', (socket) => {
     });
 
     // B. 소켓으로 직접 메시지 보낼 때
-    socket.on('sendMessage', async ({ roomId: id, content }) => {
+    socket.on('sendMessage', async (payload) => {
         const userId = socket.user.user_id;
-        const roomId = Number(id);
         try {
+            // 클라이언트가 보낸 값은 비어 있을 수 있다. try 밖에서 꺼내면 서버가 통째로 꺼진다.
+            const { roomId: id, content } = payload || {};
+            const roomId = Number(id);
+            if (typeof content !== 'string' || content.trim() === '') {
+                throw new ValidationError('메시지 내용을 입력하세요.');
+            }
+
             const savedMessage = await chatService.saveMessage(roomId, userId, content);
             const plainMessage = savedMessage.toJSON();
 
@@ -129,7 +147,9 @@ const startServer = async () => {
     const models = require('./src/models/index');
     const { Board } = models;
 
-    await models.sequelize.sync({ alter: true });
+    // 없는 테이블만 만든다. alter: true 는 켤 때마다 UNIQUE 인덱스를 또 만들어서,
+    // 재시작이 쌓이면 테이블당 64개 제한에 걸려 서버가 켜지지 않는다.
+    await models.sequelize.sync();
     console.log("✅ 데이터베이스 동기화 완료.");
 
     try {
@@ -155,5 +175,17 @@ const startServer = async () => {
         console.log(`💬 Socket.io ready on port ${PORT}`);
     });
 };
+
+// PM2, Docker가 서버를 멈출 때 처리 중인 요청을 마치고 DB 연결을 닫는다.
+const shutdown = (signal) => {
+    console.log(`${signal} 수신, 서버를 종료합니다.`);
+    setTimeout(() => process.exit(1), 10000).unref();
+    io.close(async () => {
+        await db.sequelize.close();
+        process.exit(0);
+    });
+};
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 startServer();

@@ -6,7 +6,8 @@ const { StatusCodes } = require('http-status-codes'); // 필요하다면 npm ins
  */
 class NotFoundError extends BaseError {
     constructor(resource = '요청한 리소스') {
-        const message = `${resource}를 찾을 수 없습니다.`;
+        // 완성된 문장이면 그대로, 이름만 오면 문장으로 만든다.
+        const message = resource.endsWith('.') ? resource : `${resource}을(를) 찾을 수 없습니다.`;
         super(404, message); // 404 코드를 고정
     }
 }
