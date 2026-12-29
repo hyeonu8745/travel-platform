@@ -74,6 +74,25 @@ class AuthController {
     }
 
     // 5. 프로필 조회 (인증 테스트용)
+    async checkAvailable(req, res) {
+        const finders = {
+            email: authRepository.findUserByEmail,
+            username: authRepository.findUserByUsername,
+            nickname: authRepository.findUserByNickname
+        };
+        const { field } = req.params;
+        const value = req.query[field];
+        if (!Object.hasOwn(finders, field) || typeof value !== 'string' || !value.trim()) {
+            throw new ValidationError('확인할 값이 없습니다.');
+        }
+
+        const user = await finders[field].call(authRepository, value.trim());
+        res.status(user ? 409 : 200).json({
+            success: !user,
+            message: user ? '이미 사용 중입니다.' : '사용할 수 있습니다.'
+        });
+    }
+
     async getProfile(req, res) {
         const userId = req.user.user_id; 
         const profile = await authService.getProfile(userId);

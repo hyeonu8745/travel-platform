@@ -1,236 +1,94 @@
-# ✈️ Travel Sphere — Full Stack Travel Platform (Local)
+# travel-platform: Travel Sphere의 웹, 서버, Android 앱
 
-> **Web + Android 통합 여행 플랫폼 · 로컬 개발 버전**
-> 팀 프로젝트 · 2025년 · 2학년 2학기
+> 웹(React)과 Android 앱이 하나의 Node.js 서버와 MySQL을 함께 쓰는 여행 계획·채팅 서비스의 코드입니다.
 
-> 🌐 AWS 배포 버전: [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)
+![CI](https://github.com/hyeonu8745/travel-platform/actions/workflows/ci.yml/badge.svg)
 
----
+프로젝트 소개: [Travel_Sphere](https://github.com/hyeonu8745/Travel_Sphere) · 배포 구성: [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)
 
-## 📌 프로젝트 소개
+| 웹 | Android 앱 |
+|---|---|
+| ![웹 홈 화면](docs/images/web-home.png) | ![Android 앱 화면](docs/images/app.png) |
 
-여행 계획·실시간 채팅·후기 공유 기능을 갖춘 **Web + Android 통합 여행 플랫폼**이다.
+## 구조
 
-Node.js 백엔드, React 웹, Android(Java, MVVM) 앱을 하나의 시스템으로 통합하고, Socket.IO 기반 실시간 그룹 채팅과 Google Maps 여행 일정 시각화를 구현하였다. 이 레포는 **로컬 개발 환경** 기준이며, 클라우드 배포 버전은 [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)를 참고한다.
+| 폴더 | 내용 | 기술 |
+|---|---|---|
+| `backend` | REST API, 실시간 채팅 | Node.js 22, Express 5, Socket.IO 4, Sequelize 6, MySQL 8 |
+| `frontend` | 웹 화면 | React 19, Vite, Google Maps |
+| `app` | Android 앱 (Android 15 이상) | Java, Retrofit, Socket.IO, Google Maps |
+| `travel_db.sql` | 2025년 제출 당시의 테이블 구조 | MySQL |
 
----
+서버는 `routes → controllers → services → repositories → models` 순서로 나눴습니다. 테이블은 서버를 처음 켤 때 만들어집니다.
 
-## 🛠 Tech Stack
+## 채팅이 처리되는 순서
 
-### Backend
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white)
-![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socket.io&logoColor=white)
-![Sequelize](https://img.shields.io/badge/Sequelize-52B0E7?style=flat-square&logo=sequelize&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-000000?style=flat-square&logo=json-web-tokens&logoColor=white)
+1. 연결할 때 JWT를 확인합니다. 토큰이 잘못됐으면 연결하지 않습니다.
+2. 방에 들어가면 최근 메시지 50개를 보내고, 이전 방에서는 나오게 합니다.
+3. 메시지는 DB에 저장한 다음 같은 방 사람들에게 보냅니다. 방 참여자가 아니면 읽거나 보낼 수 없습니다.
 
-### Frontend
-![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+방은 누구나 들어갈 수 있는 공개 채팅입니다. 들어가면 참여자가 됩니다.
 
-### Android (Java)
-![Android](https://img.shields.io/badge/Android_Java-3DDC84?style=flat-square&logo=android&logoColor=white)
-![Retrofit](https://img.shields.io/badge/Retrofit-48B983?style=flat-square)
+## 주요 API
 
-### Database
-![MySQL](https://img.shields.io/badge/MySQL_Local-4479A1?style=flat-square&logo=mysql&logoColor=white)
+| 주소 | 내용 | 로그인 |
+|---|---|---|
+| `POST /api/auth/register`, `/login` | 회원가입, 로그인 | |
+| `GET /api/auth/check/:field` | 이메일·아이디·닉네임 중복 확인 | |
+| `GET /api/auth/profile` | 내 정보 | 필요 |
+| `GET /api/posts`, `POST /api/posts` | 글 목록·검색, 글쓰기(사진) | 쓰기만 |
+| `GET /api/trips`, `POST /api/trips` | 여행 코스 목록, 저장 | 쓰기만 |
+| `GET /api/chatrooms/:id/messages` | 채팅 내용 | 참여자만 |
+| `/api/admin/*` | 이용 정지, 글·채팅방 삭제 | 관리자 |
+| `GET /health` | DB 연결까지 확인 | |
 
----
+소켓 이벤트: 보내기 `joinRoom`, `sendMessage` / 받기 `roomJoined`, `newMessage`, `notification`, `chatError`
 
-## 🏗️ 시스템 아키텍처 (로컬)
+## 실행 방법 (Windows cmd)
 
-```
-┌─────────────────┐     ┌──────────────────────┐
-│   React Web     │     │   Android App (Java)  │
-│  (Vite, :5173)  │     │  MVVM + LiveData       │
-└────────┬────────┘     └──────────┬─────────────┘
-         │ REST / WebSocket        │ Retrofit
-         └──────────┬──────────────┘
-                    ▼
-         ┌──────────────────────────┐
-         │  Node.js + Express       │
-         │  + Socket.IO (:3000)     │
-         │  + Sequelize ORM         │
-         └──────────┬───────────────┘
-                    ▼
-         ┌──────────────────────────┐
-         │   MySQL (localhost:3306) │
-         └──────────────────────────┘
+준비물: Node.js 22, MySQL 8. 앱은 Android Studio.
+
+MySQL에 빈 DB와 사용자를 만듭니다. 비밀번호는 바꿔서 쓰세요.
+
+```sql
+CREATE DATABASE travel_db CHARACTER SET utf8mb4;
+CREATE USER 'travel'@'localhost' IDENTIFIED BY 'change_me';
+GRANT ALL ON travel_db.* TO 'travel'@'localhost';
 ```
 
----
-
-## ⚡ 주요 기능
-
-| 기능 | 설명 |
-| --- | --- |
-| 🗺️ 스마트 여행 플래너 | Google Maps API 기반 여행 경로·일정 시각화 |
-| 💬 실시간 그룹 채팅 | Socket.IO 기반 채팅방 생성·참여·메시지 송수신 |
-| 📸 여행 커뮤니티 | 후기 게시글 + 이미지 업로드 + 댓글 |
-| 🔑 통합 인증 | JWT 기반 로그인, Web ↔ Android 계정 공유 |
-| 📱 크로스 플랫폼 | Web과 Android에서 동일 계정·데이터 연동 |
-
----
-
-## 🗃️ ERD
+서버:
 
 ```
-user ─────┬──── trips ──── trip_days ──── day_stops
-          │     (여행)      (날짜)         (경유지·좌표)
-          │
-          ├──── post ──── comment
-          │     (게시글)   (댓글)
-          │     └── board (게시판 분류)
-          │
-          └──── chatroommember ──── chatroom ──── message
-                                    (채팅방)       (메시지)
+git clone https://github.com/hyeonu8745/travel-platform.git
+cd travel-platform\backend
+copy .env.example .env
+notepad .env
+npm ci
+npm start
 ```
 
----
-
-## 📁 프로젝트 구조
+웹은 새 cmd 창에서 실행하고 http://localhost:5173 으로 접속합니다.
 
 ```
-travel-platform/
-├── frontend/              # React Web (Vite)
-│   └── src/
-│       ├── pages/         # 라우팅 단위 페이지
-│       ├── components/    # 재사용 컴포넌트
-│       ├── context/       # Context API 전역 상태
-│       └── hooks/         # 커스텀 훅
-│
-├── backend/               # Node.js API 서버
-│   └── src/
-│       ├── controllers/   # 요청 처리
-│       ├── services/      # 비즈니스 로직
-│       ├── repositories/  # DB 접근 (Sequelize)
-│       └── config/        # DB·환경 설정
-│
-├── app/                   # Android (Java, MVVM)
-│   └── MVVM + Retrofit + Maps SDK (Java 버전)
-│
-├── travel_db.sql          # 테이블 DDL
-└── travel_db_dump.sql     # 전체 데이터 덤프
+cd travel-platform\frontend
+copy .env.example .env
+npm ci
+npm run dev
 ```
 
----
+앱은 Android Studio에서 `app` 폴더를 열고, `local.properties`에 `GOOGLE_API_KEY=` 줄을 추가한 뒤 에뮬레이터로 실행합니다.
 
-## 💬 Socket.IO 실시간 채팅 구조
+MySQL 없이 한 번에 띄우려면 [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)의 Docker Compose를 쓰면 됩니다.
 
-```javascript
-// 서버 (Node.js)
-io.on('connection', (socket) => {
-    socket.on('joinRoom', ({ roomId, userId }) => {
-        socket.join(roomId);
-    });
-    socket.on('sendMessage', async ({ roomId, userId, content }) => {
-        await Message.create({ roomId, userId, content });
-        io.to(roomId).emit('receiveMessage', { userId, content });
-    });
-    socket.on('leaveRoom', ({ roomId }) => {
-        socket.leave(roomId);
-    });
-});
-```
+## 테스트
 
----
-
-## 📱 Android MVVM 구조 (Java)
+서버를 실제로 띄워 HTTP와 소켓으로 확인하는 통합 테스트 17개입니다. GitHub Actions에서 MySQL 8.4로 실행하고, 웹과 Android 앱도 빌드합니다. PC에서 돌릴 때는 `.env`에 **비어 있는 테스트용 DB**를 지정하세요.
 
 ```
-UI Layer (Activity / Fragment)
-    ↕ LiveData observe
-ViewModel Layer
-    ↕ Repository call
-Repository Layer
-    ↕ Retrofit (HTTP)
-Remote Data Source (Node.js API)
-```
-
----
-
-## 🚀 실행 방법
-
-### Backend
-
-```bash
 cd backend
-npm install
-cp .env.example .env   # DB URL, JWT_SECRET 설정
-npm run dev            # localhost:3000
+npm test
 ```
 
-### Frontend
+## 만든 방식
 
-```bash
-cd frontend
-npm install
-npm run dev            # localhost:5173
-```
-
-### Android
-
-1. Android Studio에서 `/app` 폴더 열기
-2. `local.properties`에 Google API Key 추가
-
-```
-GOOGLE_API_KEY=YOUR_MAPS_API_KEY
-```
-
-3. Sync → Run ▶
-
----
-
-## 📡 API Reference
-
-### 인증
-```
-POST /auth/register    회원가입
-POST /auth/login       로그인 (JWT 발급)
-GET  /auth/me          내 정보 조회
-```
-
-### 여행
-```
-GET    /trips          여행 목록
-POST   /trips          여행 생성
-GET    /trips/:id      여행 상세
-PUT    /trips/:id      여행 수정
-DELETE /trips/:id      여행 삭제
-```
-
-### 게시글
-```
-GET  /posts            게시글 목록
-POST /posts            게시글 작성 (multipart)
-```
-
-### Socket.IO 이벤트
-```
-joinRoom       채팅방 참여
-sendMessage    메시지 전송
-receiveMessage 메시지 수신
-leaveRoom      채팅방 나가기
-```
-
----
-
-## 🛡️ 보안 가이드
-
-- Google API Key: `.gitignore` 필수
-- JWT Secret: `.env` 파일에만 저장
-- 파일 업로드 시 MIME type 검증
-- Sequelize Param Binding으로 SQL Injection 방지
-
----
-
-## 🌐 AWS 배포 버전
-
-이 레포는 **로컬 개발 환경** 기준입니다.
-AWS EC2 + RDS + Nginx + PM2로 배포한 버전은 아래 레포를 참고하세요.
-
-👉 [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)
-
----
-
-> 📧 jihyeonu910@gmail.com · 🔗 [github.com/hyeonu8745](https://github.com/hyeonu8745)
+2025년에는 Gemini로 코드를 작성했고, 문제가 많아 직접 실행하고 고치면서 완성했습니다. 2026년 12월에는 Claude로 코드를 점검해 고치고 테스트를 추가했습니다. 고친 문제와 한계는 [Travel_Sphere](https://github.com/hyeonu8745/Travel_Sphere)에 정리했습니다.

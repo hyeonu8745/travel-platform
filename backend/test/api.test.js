@@ -105,6 +105,14 @@ test('토큰이 없으면 401, 비밀번호가 틀려도 401', async () => {
     assert.equal(res.status, 401);
 });
 
+test('가입 전에 이메일, 아이디, 닉네임이 겹치는지 확인한다', async () => {
+    for (const [field, used] of [['email', alice.email], ['username', alice.nickname], ['nickname', alice.nickname]]) {
+        assert.equal((await api('GET', `/api/auth/check/${field}?${field}=${used}`)).status, 409);
+        assert.equal((await api('GET', `/api/auth/check/${field}?${field}=new_${run}`)).status, 200);
+    }
+    assert.equal((await api('GET', '/api/auth/check/password?password=x')).status, 400);
+});
+
 test('일반 사용자는 관리자 API를 쓸 수 없다', async () => {
     assert.equal((await api('GET', '/api/admin/users/all', { token: alice.token })).status, 403);
 });

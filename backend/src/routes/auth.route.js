@@ -18,6 +18,9 @@ router.post('/register', asyncHandler(authController.register));
 // 2. 로그인 API: POST /api/auth/login
 router.post('/login', asyncHandler(authController.login));
 
+// 가입 전 중복 확인 (Android 앱): /check/email?email=... , /check/username?username=... , /check/nickname?nickname=...
+router.get('/check/:field', asyncHandler(authController.checkAvailable));
+
 
 // ----------------------------------------------------
 // 인증 필요 라우트 (authenticateToken 미들웨어 적용)
