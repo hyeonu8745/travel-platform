@@ -2,6 +2,8 @@
 
 > 웹(React)과 Android 앱이 하나의 Node.js 서버와 MySQL을 함께 쓰는 여행 계획·채팅 서비스의 코드입니다.
 
+**포트폴리오 PDF:** [Travel Sphere 포트폴리오 보기](https://drive.google.com/file/d/1aZzBDxMfVpkDcgtCaGSQ6Lq-m5SLxGck/view?usp=sharing) (AWS 배포·문제 해결·Docker 구성·장애 시험, 16장)
+
 ![CI](https://github.com/hyeonu8745/travel-platform/actions/workflows/ci.yml/badge.svg)
 
 프로젝트 소개: [Travel_Sphere](https://github.com/hyeonu8745/Travel_Sphere) · 배포 구성: [travel-platform-aws](https://github.com/hyeonu8745/travel-platform-aws)
