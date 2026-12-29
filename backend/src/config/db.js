@@ -10,6 +10,11 @@ const sequelize = new Sequelize(
         host: process.env.DB_HOST,
         port: process.env.DB_PORT || 3306,
         dialect: 'mysql', // MySQL 사용 가정
+        dialectOptions: {
+            // MySQL 8 기본 로그인 방식은 TLS가 없으면 서버 공개키를 받아야 한다.
+            // 같은 PC나 Docker 내부망처럼 중간에 끼어들 수 없는 곳에서만 true로 둔다.
+            allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY === 'true'
+        },
         logging: false, // SQL 쿼리 로깅 비활성화 (개발 시 true 권장)
         // DB 기본 문자셋이 latin1이어도 한글이 저장되도록 테이블을 utf8mb4로 만든다.
         define: {

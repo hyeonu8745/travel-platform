@@ -20,7 +20,7 @@ const sockets = [];
 const startServer = () => new Promise((resolve, reject) => {
     server = spawn(process.execPath, ['server.js'], {
         cwd: path.join(__dirname, '..'),
-        env: { ...process.env, PORT: String(PORT), JWT_SECRET_KEY: SECRET },
+        env: { ...process.env, PORT: String(PORT), JWT_SECRET_KEY: SECRET, DB_ALLOW_PUBLIC_KEY: 'true' },
     });
     const timer = setTimeout(() => reject(new Error(`서버가 켜지지 않음\n${output}`)), 30000);
     const onData = (chunk) => {
@@ -83,6 +83,7 @@ before(async () => {
     db = await mysql.createConnection({
         host: process.env.DB_HOST, port: process.env.DB_PORT || 3306,
         user: process.env.DB_USERNAME, password: process.env.DB_PASSWORD, database: process.env.DB_DATABASE,
+        allowPublicKeyRetrieval: true,
     });
     alice = await makeUser('alice');
     bob = await makeUser('bob');
