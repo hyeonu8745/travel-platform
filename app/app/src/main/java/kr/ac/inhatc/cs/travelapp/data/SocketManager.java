@@ -54,8 +54,10 @@ public class SocketManager {
     }
 
     // ⭐️ [추가] 방 입장 메서드
+    // 연결 중이면 라이브러리가 요청을 모아 두었다가 연결된 뒤에 보낸다.
+    // (연결됐을 때만 보내면, 앱을 켜고 처음 들어간 방에서 실시간 메시지를 못 받는다)
     public void joinRoom(int roomId) {
-        if (isConnected()) {
+        if (mSocket != null) {
             mSocket.emit("joinRoom", roomId);
         }
     }
